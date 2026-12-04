@@ -19,6 +19,8 @@ jobs:
           ls -la caepi.zip
       - name: Filtrar calçados
         run: python3 .github/scripts/caepi.py caepi.zip caepi.json && ls -la caepi.json
+      - name: Juntar ensaios/CAs novos do consultaca (o MTE não traz a Observação)
+        run: python3 .github/scripts/enriquecer.py
       - name: Publicar
         run: |
           git config user.name "caepi-bot"; git config user.email "actions@users.noreply.github.com"

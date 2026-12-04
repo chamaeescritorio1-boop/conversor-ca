@@ -1,0 +1,38 @@
+name: Consulta CA - paginas (analise global)
+on:
+  push:
+    branches: [claude/project-thread-jnu9s2]
+    paths: ['.github/workflows/consultaca-paginas.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  extrair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: consultaca-paginas
+          path: pg
+          run-id: 47402663592
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extrair texto
+        run: |
+          mkdir -p analise
+          python3 - <<'PY'
+          import gzip, glob, re, json, html, os
+          out={}
+          for f in glob.glob('pg/*.html.gz'):
+              c=os.path.basename(f).split('.')[0]; h=gzip.decompress(open(f,'rb').read()).decode('utf-8','ignore')
+              imgs=list(dict.fromkeys(re.findall(r'/files/fotos_ca/[\w.-]+\.(?:jpe?g|png|webp)',h,re.I)))
+              b=re.sub(r'(?is)<(script|style|noscript|svg)[^>]*>.*?</\1>',' ',h)
+              b=re.sub(r'(?i)<br\s*/?>|</(p|div|li|tr|h\d|dt|dd|td|th)>','\n',b); b=re.sub(r'<[^>]+>',' ',b); b=html.unescape(b)
+              b='\n'.join(re.sub(r'[ \t\xa0]+',' ',l).strip() for l in b.split('\n')); b=re.sub(r'\n{2,}','\n',b)
+              L=b.split('\n'); L=[l for k,l in enumerate(L) if not (l.endswith('comprar') or (k+1<len(L) and L[k+1].endswith('comprar')))]; b='\n'.join(L); out[c]={'img':imgs[:6],'t':b[:15000]}
+          json.dump(out,open('analise/consultaca.json','w'),ensure_ascii=False)
+          print(len(out))
+          PY
+          git config user.name "caepi-bot"; git config user.email "actions@users.noreply.github.com"
+          git add analise && git commit -m "Análise global: texto das páginas do consultaca (sem anúncios)" && git push
