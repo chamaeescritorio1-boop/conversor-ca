@@ -1,0 +1,33 @@
+name: Consulta CA - paginas (analise global)
+on:
+  push:
+    branches: [claude/project-thread-jnu9s2]
+    paths: ['.github/consultaca_lista.txt','.github/workflows/consultaca-paginas.yml']
+  workflow_dispatch:
+jobs:
+  paginas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar paginas do consultaca
+        run: |
+          mkdir -p pg
+          python3 - <<'PY'
+          import urllib.request, gzip, time, sys
+          ok=0
+          for c in open('.github/consultaca_lista.txt').read().split():
+              try:
+                  r=urllib.request.Request(f'https://consultaca.com/{c}',headers={'User-Agent':'Mozilla/5.0 (Chamae conversor-ca; contato chamaeescritorio1)'})
+                  h=urllib.request.urlopen(r,timeout=25).read()
+                  open(f'pg/{c}.html.gz','wb').write(gzip.compress(h)); ok+=1
+              except Exception as e:
+                  print(c,e,file=sys.stderr)
+              time.sleep(1.2)
+          print(ok,'paginas',file=sys.stderr)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: consultaca-paginas
+          path: pg
+          retention-days: 7
