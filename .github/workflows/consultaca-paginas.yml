@@ -2,32 +2,37 @@ name: Consulta CA - paginas (analise global)
 on:
   push:
     branches: [claude/project-thread-jnu9s2]
-    paths: ['.github/consultaca_lista.txt','.github/workflows/consultaca-paginas.yml']
+    paths: ['.github/workflows/consultaca-paginas.yml']
   workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
 jobs:
-  paginas:
+  extrair:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - name: Baixar paginas do consultaca
-        run: |
-          mkdir -p pg
-          python3 - <<'PY'
-          import urllib.request, gzip, time, sys
-          ok=0
-          for c in open('.github/consultaca_lista.txt').read().split():
-              try:
-                  r=urllib.request.Request(f'https://consultaca.com/{c}',headers={'User-Agent':'Mozilla/5.0 (Chamae conversor-ca; contato chamaeescritorio1)'})
-                  h=urllib.request.urlopen(r,timeout=25).read()
-                  open(f'pg/{c}.html.gz','wb').write(gzip.compress(h)); ok+=1
-              except Exception as e:
-                  print(c,e,file=sys.stderr)
-              time.sleep(1.2)
-          print(ok,'paginas',file=sys.stderr)
-          PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: consultaca-paginas
           path: pg
-          retention-days: 7
+          run-id: 47402663592
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extrair texto
+        run: |
+          mkdir -p analise
+          python3 - <<'PY'
+          import gzip, glob, re, json, html, os
+          out={}
+          for f in glob.glob('pg/*.html.gz'):
+              c=os.path.basename(f).split('.')[0]; h=gzip.decompress(open(f,'rb').read()).decode('utf-8','ignore')
+              imgs=list(dict.fromkeys(re.findall(r'/files/fotos_ca/[\w.-]+\.(?:jpe?g|png|webp)',h,re.I)))
+              b=re.sub(r'(?is)<(script|style|noscript|svg)[^>]*>.*?</\1>',' ',h)
+              b=re.sub(r'(?i)<br\s*/?>|</(p|div|li|tr|h\d|dt|dd|td|th)>','\n',b); b=re.sub(r'<[^>]+>',' ',b); b=html.unescape(b)
+              b='\n'.join(re.sub(r'[ \t\xa0]+',' ',l).strip() for l in b.split('\n')); b=re.sub(r'\n{2,}','\n',b)
+              out[c]={'img':imgs[:6],'t':b[:12000]}
+          json.dump(out,open('analise/consultaca.json','w'),ensure_ascii=False)
+          print(len(out))
+          PY
+          git config user.name "caepi-bot"; git config user.email "actions@users.noreply.github.com"
+          git add analise && git commit -m "Análise global: texto das páginas do consultaca" && git push
