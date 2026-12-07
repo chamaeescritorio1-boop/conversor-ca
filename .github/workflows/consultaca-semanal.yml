@@ -1,0 +1,32 @@
+name: Base CA semanal pelo consultaca (ensaios, validade, CAs novos, fotos)
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-jnu9s2]
+    paths: ['.github/workflows/consultaca-semanal.yml']
+  schedule:
+    - cron: '23 5 * * 2'
+permissions:
+  contents: write
+concurrency: consultaca-semanal
+jobs:
+  base:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow
+      - name: Ler o consultaca (CAs novos + reler 1/4 dos válidos)
+        run: python3 .github/scripts/consultaca_semanal.py
+        env:
+          RELER: ${{ github.event_name == 'push' && '0' || '2200' }}
+      - name: Juntar na base (ensaios, situação, CAs novos, fotos)
+        run: python3 .github/scripts/enriquecer.py
+      - name: Miniaturas das fotos novas
+        run: python3 .github/scripts/miniaturas.py
+      - name: Publicar
+        run: |
+          git config user.name "caepi-bot"; git config user.email "actions@users.noreply.github.com"
+          cp caepi.json teste/caepi.json; cp caepi_fotos.json teste/caepi_fotos.json
+          git add analise caepi.json teste/caepi.json caepi_luvas.json caepi_fotos.json teste/caepi_fotos.json caepi_luvas_fotos.json img_ca
+          git diff --cached --quiet || (git commit -m "Base CA semanal (consultaca): ensaios, situação, CAs novos e fotos" && git pull --rebase -q && git push)
