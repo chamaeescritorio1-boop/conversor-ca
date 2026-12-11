@@ -38,4 +38,12 @@ GLOVE = re.compile(r'LUVA|MANGOTE|DEDEIRA|CREME PROTETOR')
 ml = build(GLOVE)
 json.dump(list(ml.values()), open(sys.argv[2].replace('caepi.json','caepi_luvas.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(ml), 'CAs de luvas', file=sys.stderr)
+# 11/12 (Victor: Conversor CA também na Ultra Safe e na Camper): altura, capacete, auditivo, respiratório, olhos/face
+OUTROS = re.compile(r'CINTURAO|CINTO (DE SEGURANCA|PARAQUEDISTA|TIPO PARAQUEDISTA|ABDOMINAL)|TALABARTE|TRAVA.?QUEDA|RETRATIL|CAPACETE|PROTETOR AUDITIVO|ABAFADOR|RESPIRADOR|PECA (SEMI ?FACIAL|FACIAL)|OCULOS|PROTETOR FACIAL|VISEIRA|MASCARA DE SOLDA')
+mo = build(OUTROS)
+for k in list(mo):
+    if k in m or k in ml: del mo[k]
+    else: mo[k]['d'] = mo[k]['d'][:700]
+json.dump(list(mo.values()), open(sys.argv[2].replace('caepi.json','caepi_outros.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+print(len(mo), 'CAs de altura/cabeça/auditivo/respiratório/olhos', file=sys.stderr)
 print(len(m), 'CAs de calçados', file=sys.stderr)
