@@ -14,10 +14,10 @@ def f(*ns):
         for i, x in enumerate(h):
             if n in x: return i
     return -1
-idx = dict(ca=f('REGISTROCA', 'NRCA'), v=f('VALIDADE'), s=f('SITUACAO'), f=f('RAZAOSOCIAL', 'FABRICANTE'), n=f('NOMEEQUIPAMENTO', 'EQUIPAMENTO'), d=f('DESCRICAO'), r=f('REFERENCIA'), cor=f('COR'), ap=f('APROVADOPARA'))
+idx = dict(ob=f('OBSERVACAO'), ca=f('REGISTROCA', 'NRCA'), v=f('VALIDADE'), s=f('SITUACAO'), f=f('RAZAOSOCIAL', 'FABRICANTE'), n=f('NOMEEQUIPAMENTO', 'EQUIPAMENTO'), d=f('DESCRICAO'), r=f('REFERENCIA'), cor=f('COR'), ap=f('APROVADOPARA'))
 if idx['ca'] < 0: idx['ca'] = 0
 print('header', h, idx, file=sys.stderr)
-def build(rx):
+def build(rx, obs=False):
   m = {}
   for line in lines[1:]:
       p = line.split(sep)
@@ -29,6 +29,7 @@ def build(rx):
       ap = g('ap')
       if ca not in m:
           m[ca] = dict(c=ca, v=g('v'), s=g('s'), f=g('f'), n=nome, d=desc + (' | Aprovado para: ' + ap if ap else ''), r=g('r'), cor=g('cor'))
+          if obs and g('ob'): m[ca]['ob'] = g('ob')[:400]  # outros EPIs: atenuação NRRsf etc. vêm na Observação
       elif ap and ap[:40] not in m[ca]['d'] and len(m[ca]['d']) < 1200:
           m[ca]['d'] += ' | ' + ap
   return m
@@ -40,7 +41,7 @@ json.dump(list(ml.values()), open(sys.argv[2].replace('caepi.json','caepi_luvas.
 print(len(ml), 'CAs de luvas', file=sys.stderr)
 # 11/12 (Victor: Conversor CA também na Ultra Safe e na Camper): altura, capacete, auditivo, respiratório, olhos/face
 OUTROS = re.compile(r'CINTURAO|CINTO (DE SEGURANCA|PARAQUEDISTA|TIPO PARAQUEDISTA|ABDOMINAL)|TALABARTE|TRAVA.?QUEDA|RETRATIL|CAPACETE|PROTETOR AUDITIVO|ABAFADOR|RESPIRADOR|PECA (SEMI ?FACIAL|FACIAL)|OCULOS|PROTETOR FACIAL|VISEIRA|MASCARA DE SOLDA')
-mo = build(OUTROS)
+mo = build(OUTROS, obs=True)
 for k in list(mo):
     if k in m or k in ml: del mo[k]
     else: mo[k]['d'] = mo[k]['d'][:700]
